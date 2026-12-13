@@ -1,5 +1,8 @@
 # Neko Finance
 
+> [!NOTE]
+> This project is no longer maintained. It was replaced by [johnlaff/neko](https://github.com/johnlaff/neko) ([neko.johnlaff.com](https://neko.johnlaff.com)), a web and Android rewrite that checks a Google Sheet against bank data. The local-first Tauri desktop app and its deterministic Rust engine stay here as a reference.
+
 [![CI](https://github.com/johnlaff/NekoFinance/actions/workflows/ci.yml/badge.svg)](https://github.com/johnlaff/NekoFinance/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/johnlaff/NekoFinance/actions/workflows/codeql.yml/badge.svg)](https://github.com/johnlaff/NekoFinance/actions/workflows/codeql.yml)
 [![Security](https://github.com/johnlaff/NekoFinance/actions/workflows/security.yml/badge.svg)](https://github.com/johnlaff/NekoFinance/actions/workflows/security.yml)
