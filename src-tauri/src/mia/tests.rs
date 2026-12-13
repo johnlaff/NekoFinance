@@ -1802,6 +1802,8 @@ async fn forecast_refuses_a_range_that_ended_before_today() {
 
 #[tokio::test]
 async fn forecast_with_a_scenario_hands_the_comparison_ready() {
+    // A linha do cenário é validada contra o mês corrente: usa o mesmo dia de `clock()`.
+    crate::scenarios::test_clock::set(chrono::NaiveDate::from_ymd_opt(2026, 7, 25).unwrap());
     let p = pool().await;
     timeline(&p).await;
     projected_future(&p).await;

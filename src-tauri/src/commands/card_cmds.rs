@@ -2065,7 +2065,13 @@ mod tests {
                 .unwrap();
         assert_eq!(stated, Some(0));
         // Cancelamento devolve as ocorrências futuras ao stated das faturas.
-        let series = create_card_series_inner(&pool, &id, "Streaming", 500, None, "2026-01-15")
+        // A série começa no mês corrente: o cancelamento abaixo não pode anteceder o ciclo aberto,
+        // que o código calcula pelo relógio da máquina.
+        let start = chrono::Local::now()
+            .date_naive()
+            .format("%Y-%m-15")
+            .to_string();
+        let series = create_card_series_inner(&pool, &id, "Streaming", 500, None, &start)
             .await
             .unwrap();
         let future_cycle: String = sqlx::query_scalar(

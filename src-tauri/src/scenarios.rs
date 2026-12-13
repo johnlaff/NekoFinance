@@ -52,6 +52,36 @@ use sqlx::{SqliteConnection, SqlitePool};
 use std::collections::HashMap;
 use tauri::State;
 
+/// Hoje pelo relógio da máquina. Nos testes, um dia fixo (`test_clock::set`) toma o lugar, para que
+/// as datas escritas nos testes não envelheçam com o calendário.
+fn today() -> NaiveDate {
+    #[cfg(test)]
+    {
+        if let Some(day) = test_clock::get() {
+            return day;
+        }
+    }
+    chrono::Local::now().date_naive()
+}
+
+#[cfg(test)]
+pub(crate) mod test_clock {
+    use chrono::NaiveDate;
+    use std::cell::Cell;
+
+    thread_local! {
+        static TODAY: Cell<Option<NaiveDate>> = const { Cell::new(None) };
+    }
+
+    pub(crate) fn set(day: NaiveDate) {
+        TODAY.with(|today| today.set(Some(day)));
+    }
+
+    pub(crate) fn get() -> Option<NaiveDate> {
+        TODAY.with(Cell::get)
+    }
+}
+
 // --- CRUD: scenario ---
 
 #[derive(Debug, Serialize, sqlx::FromRow, Clone, PartialEq, Eq)]
@@ -227,7 +257,7 @@ async fn insert_scenario_transaction(
         other => return Err(format!("tipo inválido: {other}")),
     };
     let start = NaiveDate::parse_from_str(date, "%Y-%m-%d").map_err(|e| format!("data: {e}"))?;
-    let today = chrono::Local::now().date_naive();
+    let today = today();
     let month_start =
         NaiveDate::from_ymd_opt(today.year(), today.month(), 1).ok_or("data de hoje inválida")?;
     if start < month_start {
@@ -528,7 +558,7 @@ async fn ensure_suppression_preserves_siblings(
     // célula histórica nunca é suprimida de fato (`load_real_rows` começa em `month_start`), então
     // não pode derrubar irmão na projeção — bloquear por causa dela seria falso-positivo, mesmo
     // que a nota seja sobre-explicada. Mesmo piso de `replacement_occurrence_dates`.
-    let today = chrono::Local::now().date_naive();
+    let today = today();
     let month_start =
         NaiveDate::from_ymd_opt(today.year(), today.month(), 1).ok_or("data de hoje inválida")?;
     // Footprint combinada, deduplicada por line_item (cada item conta UMA vez para a supressão da
@@ -599,7 +629,7 @@ async fn replacement_occurrence_dates(
     recurrence_id: Option<&str>,
     from_date: NaiveDate,
 ) -> Result<Vec<String>, String> {
-    let today = chrono::Local::now().date_naive();
+    let today = today();
     let month_start =
         NaiveDate::from_ymd_opt(today.year(), today.month(), 1).ok_or("data de hoje inválida")?;
     let floor = from_date.max(month_start);
@@ -2349,6 +2379,9 @@ mod tests {
     use sqlx::sqlite::SqlitePoolOptions;
 
     async fn pool() -> SqlitePool {
+        // Os testes deste módulo foram escritos com hoje = 01/08/2026 (o `today` que passam às
+        // projeções); a validação de "mês corrente" lê o mesmo dia, não o relógio da máquina.
+        test_clock::set(NaiveDate::from_ymd_opt(2026, 8, 1).unwrap());
         let p = SqlitePoolOptions::new()
             .connect("sqlite::memory:")
             .await
